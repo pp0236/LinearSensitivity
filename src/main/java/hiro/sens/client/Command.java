@@ -2,10 +2,10 @@ package hiro.sens.client;
 
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import java.text.DecimalFormat;
 
 public class Command implements ClientModInitializer {
@@ -19,13 +19,13 @@ public class Command implements ClientModInitializer {
 
     private void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommandManager.literal("sens")
-                    .then(ClientCommandManager.argument("value", FloatArgumentType.floatArg())
+            dispatcher.register(ClientCommands.literal("sens")
+                    .then(ClientCommands.argument("value", FloatArgumentType.floatArg())
                             .executes(context -> {
                                 double input = FloatArgumentType.getFloat(context, "value");
                                 double sensitivity = (input > 1) ? 1 : (input < 0) ? 0 : input;
-                                MinecraftClient.getInstance().options.getMouseSensitivity().setValue(sensitivity);
-                                MinecraftClient.getInstance().options.write();
+                                Minecraft.getInstance().options.sensitivity().set(sensitivity);
+                                Minecraft.getInstance().options.save();
 
                                 sendMessage(String.format("§cSet sensitivity to %s (%s%%)",
                                         DECIMAL_FORMAT.format(sensitivity),
@@ -34,7 +34,7 @@ public class Command implements ClientModInitializer {
                                 return com.mojang.brigadier.Command.SINGLE_SUCCESS;
                             }))
                     .executes(context -> {
-                        double currentSens = MinecraftClient.getInstance().options.getMouseSensitivity().getValue();
+                        double currentSens = Minecraft.getInstance().options.sensitivity().get();
                         sendMessage(String.format("§cCurrent sensitivity: %s (%s%%)",
                                 DECIMAL_FORMAT.format(currentSens),
                                 PERCENTAGE_FORMAT.format(currentSens * 200)));
@@ -45,8 +45,8 @@ public class Command implements ClientModInitializer {
     }
 
     private void sendMessage(String message) {
-        if (MinecraftClient.getInstance().player != null) {
-            MinecraftClient.getInstance().player.sendMessage(Text.literal(message), true);
+        if (Minecraft.getInstance().player != null) {
+            Minecraft.getInstance().gui.setOverlayMessage(Component.literal(message), true);
         }
     }
 }
